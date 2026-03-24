@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ひてゆメシ管理</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #f3f4f6;
+  text-align: center;
+  padding: 20px;
+}
+.card {
+  background: white;
+  padding: 20px;
+  margin: 10px auto;
+  border-radius: 15px;
+  max-width: 400px;
+}
+input, select, button {
+  width: 90%;
+  padding: 10px;
+  margin: 5px;
+  border-radius: 10px;
+}
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+}
+</style>
+</head>
+
+<body>
+
+<h1>ひてゆメシ管理</h1>
+
+<div class="card">
+<input id="age" placeholder="年齢">
+<input id="height" placeholder="身長(cm)">
+<input id="weight" placeholder="体重(kg)">
+
+<select id="activity">
+<option value="1.2">運動なし</option>
+<option value="1.5">普通</option>
+<option value="1.7">運動多い</option>
+</select>
+
+<select id="goal">
+<option value="maintain">維持</option>
+<option value="lose">痩せたい</option>
+<option value="gain">太りたい</option>
+</select>
+
+<button onclick="calc()">計算</button>
+</div>
+
+<div class="card" id="result"></div>
+<canvas id="chart" width="300" height="300"></canvas>
+
+<div class="card">
+<h2>履歴</h2>
+<div id="history"></div>
+</div>
+
+<script>
+let chart;
+
+function calc() {
+  let age = document.getElementById("age").value;
+  let height = document.getElementById("height").value;
+  let weight = document.getElementById("weight").value;
+  let activity = document.getElementById("activity").value;
+  let goal = document.getElementById("goal").value;
+
+  if (!age || !height || !weight) {
+    alert("全部入力して");
+    return;
+  }
+
+  let bmr = 88 + 13.4 * weight + 4.8 * height - 5.7 * age;
+  let cal = bmr * activity;
+
+  if (goal === "lose") cal -= 400;
+  if (goal === "gain") cal += 400;
+
+  let protein = cal * 0.2 / 4;
+  let fat = cal * 0.25 / 9;
+  let carbs = cal * 0.55 / 4;
+  let bmi = weight / ((height/100)**2);
+
+  document.getElementById("result").innerHTML = `
+    カロリー: ${Math.round(cal)} kcal<br>
+    BMI: ${bmi.toFixed(1)}
+  `;
+
+  drawChart(protein, fat, carbs);
+
+  let history = JSON.parse(localStorage.getItem("history") || "[]");
+  history.unshift({
+    date: new Date().toLocaleDateString(),
+    cal: Math.round(cal),
+    bmi: bmi.toFixed(1)
+  });
+
+  localStorage.setItem("history", JSON.stringify(history));
+  showHistory();
+}
+
+function drawChart(p, f, c) {
+  if (chart) chart.destroy();
+
+  chart = new Chart(document.getElementById("chart"), {
+    type: "pie",
+    data: {
+      labels: ["タンパク質", "脂質", "炭水化物"],
+      datasets: [{
+        data: [p, f, c]
+      }]
+    }
+  });
+}
+
+function showHistory() {
+  let history = JSON.parse(localStorage.getItem("history") || "[]");
+  let html = "";
+
+  history.forEach(h => {
+    html += `<div>${h.date} : ${h.cal}kcal / BMI ${h.bmi}</div>`;
+  });
+
+  document.getElementById("history").innerHTML = html;
+}
+
+showHistory();
+</script>
+
+</body>
+</html>
